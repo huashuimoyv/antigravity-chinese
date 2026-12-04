@@ -861,4 +861,226 @@ test('translates Antigravity 2.34.0 orchestrator settings, thinking effort, sent
   );
 });
 
+test('translates Antigravity 2.35.1 home workspace controls and new settings items', async t => {
+  const html = `
+    <div>Settings</div>
+    <div class="settings-modal-container">
+      <aside>
+        <button data-testid="settings-nav-item-Account"><span>Account</span></button>
+        <div>General</div>
+        <div>Application</div>
+        <div>Appearance</div>
+        <div>Browser</div>
+        <div>Customizations</div>
+        <div>Environments</div>
+      </aside>
+      <main>
+        <div>Context and quota indicator</div>
+        <div>Markdown artifact width</div>
+        <div>Terminal placement</div>
+        <div>Prevent sleep</div>
+        <div>Keep in menu bar</div>
+        <div>Automatic check for updates</div>
+        <div>Plugin permissions</div>
+        <div>Changes plugins can make without asking.</div>
+        <div>Enable browser agent</div>
+        <div>Browser JavaScript execution policy</div>
+        <div class="monaco-editor"><code>Context and quota indicator</code></div>
+      </main>
+    </div>
+    <div data-testid="home-greeting">
+      <h1>Good to see you, 轩辕雪. What's next?</h1>
+      <h2>Hey Alice, what should we build today?</h2>
+      <h3>Welcome back, Bob. Where should we pick up?</h3>
+      <h4>Good to see you. What's next?</h4>
+    </div>
+    <button>Local Checkout</button>
+    <button>New Worktree</button>
+    <div role="tooltip">Work locally on antigravity-chinese</div>
+  `;
+  const dom = new JSDOM(html, { url: 'https://127.0.0.1:1234/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  const mainText = doc.querySelector('main').textContent;
+  assert.match(mainText, /上下文与额度指示器/);
+  assert.match(mainText, /Markdown 文档宽度/);
+  assert.match(mainText, /终端位置/);
+  assert.match(mainText, /防止休眠/);
+  assert.match(mainText, /保留在托盘 \/ 菜单栏/);
+  assert.match(mainText, /自动检查更新/);
+  assert.match(mainText, /插件权限/);
+  assert.match(mainText, /插件无需询问即可执行的变更。/);
+  assert.match(mainText, /启用浏览器智能体/);
+  assert.match(mainText, /浏览器 JavaScript 执行策略/);
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Context and quota indicator');
+
+  assert.equal(doc.querySelector('h1').textContent, '很高兴见到你，轩辕雪。接下来做什么？');
+  assert.equal(doc.querySelector('h2').textContent, '你好 Alice，今天一起构建些什么？');
+  assert.equal(doc.querySelector('h3').textContent, '欢迎回来，Bob。我们从哪里继续？');
+  assert.equal(doc.querySelector('h4').textContent, '很高兴见到你。接下来做什么？');
+
+  const btns = [...doc.querySelectorAll('body > button')].map(b => b.textContent);
+  assert.deepEqual(btns, ['本地检出', '新建工作树']);
+  assert.equal(doc.querySelector('[role="tooltip"]').textContent, '在本地处理 antigravity-chinese');
+});
+
+test('translates Antigravity 2.36.0 settings search, fork worktree, UAC approval, and thread reply UI', async t => {
+  const html = `
+    <div>Settings</div>
+    <div class="settings-modal-container">
+      <aside>
+        <button data-testid="settings-nav-item-Account"><span>Account</span></button>
+        <div>General</div>
+        <div>Application</div>
+        <div>Appearance</div>
+        <input data-testid="settings-search-input" placeholder="Search settings" aria-label="Search settings">
+      </aside>
+      <main>
+        <div>Default uses server-managed routing and Orchestrator quota. Custom pins specific models for orchestration and execution.</div>
+        <div class="monaco-editor"><code>Fork in New Git Worktree</code></div>
+      </main>
+    </div>
+    <div role="menu">
+      <div role="menuitem">Fork in Current Folder</div>
+      <div role="menuitem">Fork in New Git Worktree</div>
+      <div role="menuitem">Reply in Thread</div>
+      <div role="menuitem">Hide from Sidebar</div>
+    </div>
+    <button>Administrator access (UAC)</button>
+    <button>Environment paused</button>
+  `;
+  const dom = new JSDOM(html, { url: 'https://127.0.0.1:1234/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  const searchInput = doc.querySelector('[data-testid="settings-search-input"]');
+  assert.equal(searchInput.getAttribute('placeholder'), '搜索设置');
+  assert.equal(searchInput.getAttribute('aria-label'), '搜索设置');
+  assert.match(doc.querySelector('main').textContent, /默认使用服务端自动路由与编排器额度；自定义可分别固定规划模型与执行模型。/);
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Fork in New Git Worktree');
+
+  const menuItems = [...doc.querySelectorAll('[role="menuitem"]')].map(el => el.textContent);
+  assert.deepEqual(menuItems, ['在当前文件夹分叉', '在新建 Git 工作树中分叉', '在消息串中回复', '从侧边栏隐藏']);
+
+  const btns = [...doc.querySelectorAll('body > button')].map(el => el.textContent);
+  assert.deepEqual(btns, ['管理员权限 (UAC)', '运行环境已暂停']);
+});
+
+test('translates Antigravity 2.37.0 voice dock, remote automation card, floating composer, markdown table/code preview, and PDF thumbnails', async t => {
+  const html = `
+    <div data-testid="voice-dock">
+      <div role="status">Drag to move</div>
+      <button data-testid="voice-dock-compose" aria-label="Write a message"></button>
+      <button data-testid="voice-dock-end" aria-label="End Live chat"></button>
+    </div>
+    <section data-testid="remote-automation-chat-card">
+      <p>Set up or change a remote automation in chat</p>
+      <p>Describe what should run and when — the agent will ask any follow-up questions and configure the schedule for you.</p>
+      <button data-testid="remote-automation-chat-setup">Set up in chat</button>
+    </section>
+    <div role="menu">
+      <div role="menuitem" data-testid="markdown-table-copy-markdown">Copy as Markdown</div>
+    </div>
+    <div data-testid="code-block-preview-toggle" aria-label="Markdown view mode">
+      <button data-testid="code-block-preview-button">Preview</button>
+      <button data-testid="code-block-raw-button">Raw</button>
+    </div>
+    <button data-testid="toolbar-thumbnail-sidebar-button" title="Toggle Thumbnails"></button>
+    <button data-testid="theme-code-preview-toggle"><span>Code Preview</span></button>
+    <div class="monaco-editor"><code>Copy as Markdown</code></div>
+  `;
+  const dom = new JSDOM(html, { url: 'https://127.0.0.1:1234/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  assert.equal(doc.querySelector('[data-testid="voice-dock"] [role="status"]').textContent, '拖动移动');
+  assert.equal(doc.querySelector('[data-testid="voice-dock-compose"]').getAttribute('aria-label'), '输入消息');
+  assert.equal(doc.querySelector('[data-testid="voice-dock-end"]').getAttribute('aria-label'), '结束实时对话');
+
+  const cardText = doc.querySelector('[data-testid="remote-automation-chat-card"]').textContent;
+  assert.match(cardText, /在对话中设置或修改远程自动化/);
+  assert.match(cardText, /描述需要执行的任务与时间——智能体会自动追问细节并为你配置计划任务。/);
+  assert.equal(doc.querySelector('[data-testid="remote-automation-chat-setup"]').textContent, '在对话中设置');
+
+  assert.equal(doc.querySelector('[data-testid="markdown-table-copy-markdown"]').textContent, '复制为 Markdown');
+  assert.equal(doc.querySelector('[data-testid="code-block-preview-button"]').textContent, '预览');
+  assert.equal(doc.querySelector('[data-testid="code-block-raw-button"]').textContent, '源码');
+  assert.equal(doc.querySelector('[data-testid="toolbar-thumbnail-sidebar-button"]').getAttribute('title'), '切换缩略图');
+  assert.equal(doc.querySelector('[data-testid="theme-code-preview-toggle"] span').textContent, '代码预览');
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Copy as Markdown');
+});
+
+test('translates Antigravity 2.38.0 Chrome cookie import, computer app permissions, side pane MCP app, and branch diff UI', async t => {
+  const html = `
+    <div data-testid="url-security-chrome-import">
+      <div>Checking Chrome profiles...</div>
+      <label>Chrome profile</label>
+      <button data-testid="url-security-chrome-import-button"><span>Import cookies from Chrome (github.com)</span></button>
+      <div>Could not import cookies for github.com.</div>
+    </div>
+    <div data-testid="computer-app-policies">
+      <div>Computer use: app permissions</div>
+      <button data-testid="computer-app-policies-revoke-all">Revoke all Always</button>
+    </div>
+    <button data-testid="mcp-app-open-in-side-pane" aria-label="Open in side pane"></button>
+    <button id="branch-changes-btn">Branch Changes</button>
+    <div class="settings-modal-container">
+      <div data-testid="seasonal-touches-setting-row">
+        <span>Seasonal touches</span>
+        <span>Small holiday details through Jan 1</span>
+      </div>
+      <div><span>Contrast</span><button>Default</button><button>Strong</button></div>
+      <div><span>Font</span><button>System UI</button></div>
+    </div>
+    <button id="show-more-btn">Show 176 More</button>
+    <div data-testid="context-usage-panel">
+      <div>71% used</div>
+      <div>Instructions and tools</div>
+      <div>Free</div>
+      <div>Weekly limit</div>
+      <div>5h limit</div>
+    </div>
+    <div class="monaco-editor"><code>Import cookies from Chrome (github.com)</code></div>
+  `;
+  const dom = new JSDOM(html, { url: 'https://127.0.0.1:1234/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  const chromeText = doc.querySelector('[data-testid="url-security-chrome-import"]').textContent;
+  assert.match(chromeText, /正在检查 Chrome 配置文件…/);
+  assert.match(chromeText, /Chrome 配置文件/);
+  assert.equal(doc.querySelector('[data-testid="url-security-chrome-import-button"]').textContent, '从 Chrome 导入 Cookie (github.com)');
+  assert.match(chromeText, /无法导入 github\.com 的 Cookie。/);
+
+  const policiesText = doc.querySelector('[data-testid="computer-app-policies"]').textContent;
+  assert.match(policiesText, /电脑操控：应用权限/);
+  assert.equal(doc.querySelector('[data-testid="computer-app-policies-revoke-all"]').textContent, '撤销全部始终允许');
+  assert.equal(doc.querySelector('[data-testid="mcp-app-open-in-side-pane"]').getAttribute('aria-label'), '在侧边栏中打开');
+  assert.equal(doc.getElementById('branch-changes-btn').textContent, '分支变更');
+
+  const settingsText = doc.querySelector('.settings-modal-container').textContent;
+  assert.match(settingsText, /节日氛围点缀/);
+  assert.match(settingsText, /对比度/);
+  assert.match(settingsText, /高对比/);
+  assert.match(settingsText, /系统默认/);
+  assert.equal(doc.getElementById('show-more-btn').textContent, '显示其余 176 条');
+  const ctxPanelText = doc.querySelector('[data-testid="context-usage-panel"]').textContent;
+  assert.match(ctxPanelText, /已用 71%/);
+  assert.match(ctxPanelText, /指令与工具/);
+  assert.match(ctxPanelText, /剩余/);
+  assert.match(ctxPanelText, /每周限额/);
+  assert.match(ctxPanelText, /5 小时限额/);
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Import cookies from Chrome (github.com)');
+});
+
+
 

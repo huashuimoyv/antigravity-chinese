@@ -31,7 +31,12 @@ const SUPPORTED = {
   '2.32.1': '43592a8470cb6c0aa92e5c9879d6093d9e7f50be7d4106c3d4e97bf3c780aaba',
   '2.32.2': '43592a8470cb6c0aa92e5c9879d6093d9e7f50be7d4106c3d4e97bf3c780aaba',
   '2.33.0': '2f1e963bbcbcb47426597c89667f85c415f1a09e8fc8b0e903a4e1f8baeb41dc',
-  '2.34.0': 'd9641f990029ef095b6e93e76579b59de67c1ba56ba4ce84cb0429ecc9b6556a'
+  '2.34.0': 'd9641f990029ef095b6e93e76579b59de67c1ba56ba4ce84cb0429ecc9b6556a',
+  '2.35.1': '2973a6bfd3154fd20c58cbb6643dbf0a5e0cc4fd8a5894c4496f3db5c6231475',
+  '2.35.2': '2973a6bfd3154fd20c58cbb6643dbf0a5e0cc4fd8a5894c4496f3db5c6231475',
+  '2.36.0': '2973a6bfd3154fd20c58cbb6643dbf0a5e0cc4fd8a5894c4496f3db5c6231475',
+  '2.37.0': '7162972979b009b187bc5a818c81f1318702172fee1cf763fa50c80f5637cafd',
+  '2.38.0': 'abd8d90687c5a680a4e7955b766720be6413ca9847d8aee7dbb8ba83fbcb83d9'
 };
 const VERIFIED_PRELOAD_HASHES = new Set(Object.values(SUPPORTED));
 
@@ -99,7 +104,8 @@ function build(buffer) {
     '908318fecf7b99c1ae26dbf25ef9cbf05221ebec04f20bca81d059baa337e186',
     '5f09ce9cec448c6ffeb30d2c58daf2d671a09ee03c7ebdaf784f1b61754225e8',
     '34ce3fabe919e74eae9034fa1ee32c3202f3c40b2f5ffa642bee23a0958a5820',
-    'a6cde959efd16f0c99bdcb66d2228445bb7b2f00d0cb5a51aa1df6a8d933db13'
+    'a6cde959efd16f0c99bdcb66d2228445bb7b2f00d0cb5a51aa1df6a8d933db13',
+    '724dc8d6363560785a779a32d1347422fb141b1c06f9af9ed7cbe5e97370af4d'
   ]);
   const isKnownMenu = knownMenuHashes.has(asar.sha256(menu));
   const isAdaptiveMenu = menuSource.includes('setupApplicationMenu') || (menuSource.includes('Menu') && menuSource.includes('exports'));

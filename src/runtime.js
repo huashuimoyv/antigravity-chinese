@@ -15,7 +15,7 @@ function localize(window, dictionary) {
     '[data-project-id]', '[data-workspace-id]', '[data-local-zh="off"]'
   ].join(',');
   // Deliberately exclude generic div/span/body text: it may be a conversation or filename.
-  const controls = 'button,[role="button"],[role="menuitem"],[role="menuitemradio"],[role="tab"],[role="tooltip"],label,option,[role="option"],[data-mention-menu],[data-testid="side-question-tab-empty"],[data-testid="agent-browser-cross-window-banner"],[data-testid="model-selector-panel"],[data-testid="agent-input-box"] p.pointer-events-none,[role="menu"] .select-none,[data-testid="inline-permission-unsandboxed-warning"],[data-testid="customize-sidebar-modal"],h1,h2,h3,h4,h5,h6,[role="heading"],a,[role="radio"],[role="checkbox"],[role="switch"],summary,[data-testid="ssh-machine-switcher-status"]';
+  const controls = 'button,[role="button"],[role="menuitem"],[role="menuitemradio"],[role="tab"],[role="tooltip"],label,option,[role="option"],[data-mention-menu],[data-testid="side-question-tab-empty"],[data-testid="agent-browser-cross-window-banner"],[data-testid="model-selector-panel"],[data-testid="agent-input-box"] p.pointer-events-none,[role="menu"] .select-none,[data-testid="inline-permission-unsandboxed-warning"],[data-testid="customize-sidebar-modal"],[data-testid="remote-automation-chat-card"],[data-testid="voice-dock"],[data-testid="url-security-chrome-import"],[data-testid="computer-app-policies"],[data-testid="context-usage-panel"],h1,h2,h3,h4,h5,h6,[role="heading"],a,[role="radio"],[role="checkbox"],[role="switch"],summary,[data-testid="ssh-machine-switcher-status"]';
   const panels = new WeakSet();
   let settingsPanel = null;
   const navigation = new Set([
@@ -173,6 +173,26 @@ function localize(window, dictionary) {
     if (bundleMultiCautionMatch) return value.replace(/\S[\s\S]*\S|\S/, `${bundleMultiCautionMatch[1]} 中的这些插件代码审查可能较宽松，添加插件包前请先查看其内容。`);
     const selectSidebarItemMatch = key.match(/^Select\s+Sidebar\s+Item\s+(\d+)$/i);
     if (selectSidebarItemMatch) return value.replace(/\S[\s\S]*\S|\S/, `选择侧边栏第 ${selectSidebarItemMatch[1]} 项`);
+    const heyBuildMatch = key.match(/^Hey\s+(.+?),\s+what\s+should\s+we\s+build\s+today\?$/i);
+    if (heyBuildMatch) return value.replace(/\S[\s\S]*\S|\S/, `你好 ${heyBuildMatch[1]}，今天一起构建些什么？`);
+    const welcomeBackMatch = key.match(/^Welcome\s+back,\s+(.+?)\.\s+Where\s+should\s+we\s+pick\s+up\?$/i);
+    if (welcomeBackMatch) return value.replace(/\S[\s\S]*\S|\S/, `欢迎回来，${welcomeBackMatch[1]}。我们从哪里继续？`);
+    const goodToSeeMatch = key.match(/^Good\s+to\s+see\s+you,\s+(.+?)\.\s+What's\s+next\?$/i);
+    if (goodToSeeMatch) return value.replace(/\S[\s\S]*\S|\S/, `很高兴见到你，${goodToSeeMatch[1]}。接下来做什么？`);
+    const workLocallyMatch = key.match(/^Work\s+locally\s+on\s+(.+)$/i);
+    if (workLocallyMatch) return value.replace(/\S[\s\S]*\S|\S/, `在本地处理 ${workLocallyMatch[1]}`);
+    const agentRunsMatch = key.match(/^Where\s+the\s+agent\s+runs,\s+current:\s+(.+)$/i);
+    if (agentRunsMatch) return value.replace(/\S[\s\S]*\S|\S/, `智能体运行位置，当前：${agentRunsMatch[1]}`);
+    const selectEnvMatch = key.match(/^Select\s+Environment\s*\((.+)\)$/i);
+    if (selectEnvMatch) return value.replace(/\S[\s\S]*\S|\S/, `选择环境 (${selectEnvMatch[1]})`);
+    const importChromeMatch = key.match(/^Import\s+cookies\s+from\s+Chrome\s*\((.+)\)$/i);
+    if (importChromeMatch) return value.replace(/\S[\s\S]*\S|\S/, `从 Chrome 导入 Cookie (${importChromeMatch[1]})`);
+    const failedImportChromeMatch = key.match(/^Could\s+not\s+import\s+cookies\s+for\s+(.+?)\.?$/i);
+    if (failedImportChromeMatch) return value.replace(/\S[\s\S]*\S|\S/, `无法导入 ${failedImportChromeMatch[1]} 的 Cookie。`);
+    const showMoreMatch = key.match(/^Show\s+(\d+)\s+More$/i);
+    if (showMoreMatch) return value.replace(/\S[\s\S]*\S|\S/, `显示其余 ${showMoreMatch[1]} 条`);
+    const pctUsedMatch = key.match(/^(\d+)%\s+used$/i);
+    if (pctUsedMatch) return value.replace(/\S[\s\S]*\S|\S/, `已用 ${pctUsedMatch[1]}%`);
     return value;
   }
   function visit(node) {
@@ -249,40 +269,12 @@ function localize(window, dictionary) {
     style.id = 'ag-center-composer-style';
     style.setAttribute('data-local-zh', 'off');
     style.textContent = `
-      [data-testid="home-greeting"] {
-        display: none !important;
-      }
-      div[data-media-drop-scope]:has([data-testid="home-greeting"]) {
-        justify-content: center !important;
-      }
-      div[data-media-drop-scope]:has([data-testid="home-greeting"]) > div:first-child {
-        flex: 0 0 auto !important;
-        height: 0 !important;
-        min-height: 0 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        overflow: hidden !important;
-      }
-      div[data-media-drop-scope]:has([data-testid="home-greeting"]) > div:last-child {
-        padding-bottom: 0 !important;
-        transform: translateY(-4vh) !important;
-        width: 100% !important;
-        display: flex !important;
-        justify-content: center !important;
-      }
-      div[data-media-drop-scope]:has([data-testid="home-greeting"]) > div:last-child > div {
-        max-width: 580px !important;
-        width: 100% !important;
-        margin: 0 auto !important;
-      }
+      body .surface-composer,
       .surface-composer {
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
-      }
-      .surface-composer > div.relative:not(.surface-composer-card) {
-        display: none !important;
       }
       .surface-composer [data-mention-menu],
       .surface-composer [role="listbox"],
@@ -308,6 +300,32 @@ function localize(window, dictionary) {
         border-color: rgba(128, 128, 128, 0.5) !important;
         box-shadow: none !important;
         outline: none !important;
+      }
+      [data-testid="model-selector-plan-footer"] {
+        display: none !important;
+      }
+      .agy-home [data-testid="home-greeting"],
+      div[data-media-drop-scope] [data-testid="home-greeting"] {
+        display: none !important;
+      }
+      .agy-home > [data-media-drop-scope] {
+        justify-content: center !important;
+      }
+      .agy-home > [data-media-drop-scope] > div:first-child {
+        flex: 0 1 auto !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        gap: 0 !important;
+      }
+      .agy-home > [data-media-drop-scope] > div:first-child:has(.agy-tip-card) {
+        margin-bottom: 16px !important;
+      }
+      .agy-home > [data-media-drop-scope] > div:first-child > div[aria-hidden="true"] {
+        display: none !important;
+      }
+      .agy-home > [data-media-drop-scope] > div:has(.surface-composer) {
+        padding-bottom: 0 !important;
+        margin-top: -2vh !important;
       }
       code:not(pre code) {
         color: #7C3AED !important;
@@ -783,7 +801,9 @@ function localize(window, dictionary) {
       `;
     };
 
-    const buildTitlebarHtml = (info, quota) => {
+    const hasNativeContextIndicator = () => Boolean(document.querySelector('[data-testid="context-usage-indicator"]'));
+
+    const buildTitlebarHtml = (info, quota, nativeIndicator = false) => {
       const qb = getActiveQuotaBadge(quota, info);
       if (!info || info.used === 0) {
         if (qb) {
@@ -812,8 +832,7 @@ function localize(window, dictionary) {
         ? Math.round((info.cachedIn / (info.uncachedIn + info.cachedIn)) * 100)
         : 0;
 
-      return `
-        <div data-ag-action="toggle-popover" title="点击展开/收起详细上下文与模型额度" style="display:inline-flex;align-items:center;gap:7px;height:100%;cursor:pointer;">
+      const contextMeterHtml = nativeIndicator ? '' : `
           <span style="display:inline-flex;align-items:center;gap:4px;font-weight:600;color:${c.fg};font-variant-numeric:tabular-nums;white-space:nowrap;">
             <span style="width:6px;height:6px;border-radius:999px;background:${c.fg};"></span>
             <span>${fmtK(info.used)} / ${fmtK(max)} (${info.pct.toFixed(1)}%)</span>
@@ -823,7 +842,10 @@ function localize(window, dictionary) {
             <div style="width:${toolsPct.toFixed(2)}%;background:#06b6d4;height:100%;"></div>
             <div style="width:${msgPct.toFixed(2)}%;background:${msgColor};height:100%;"></div>
           </div>
-          <span style="width:1px;height:12px;background:rgba(128,128,128,0.22);flex-shrink:0;"></span>
+          <span style="width:1px;height:12px;background:rgba(128,128,128,0.22);flex-shrink:0;"></span>`;
+
+      return `
+        <div data-ag-action="toggle-popover" title="点击展开/收起详细上下文与模型额度" style="display:inline-flex;align-items:center;gap:7px;height:100%;cursor:pointer;">${contextMeterHtml}
           <span style="display:inline-flex;align-items:center;gap:7px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;">
             <span style="color:#34d399;font-weight:500;">缓存 ${cacheRatio}%</span>
             ${qb ? `
@@ -888,11 +910,12 @@ function localize(window, dictionary) {
       }
 
       const qb = getActiveQuotaBadge(quota, activeInfo);
+      const nativeIndicator = hasNativeContextIndicator();
       const qSig = qb ? `${qb.prefix}:${qb.pct}:${qb.countdown}` : 'noq';
-      const sig = (activeInfo ? activeInfo.sig : 'none') + ':' + (cardExpanded ? '1' : '0') + ':' + qSig;
+      const sig = (activeInfo ? activeInfo.sig : 'none') + ':' + (cardExpanded ? '1' : '0') + ':' + (nativeIndicator ? '1' : '0') + ':' + qSig;
       if (bar.getAttribute('data-sig') !== sig) {
         bar.setAttribute('data-sig', sig);
-        bar.innerHTML = buildTitlebarHtml(activeInfo, quota);
+        bar.innerHTML = buildTitlebarHtml(activeInfo, quota, nativeIndicator);
       }
 
       let pop = document.getElementById('ag-titlebar-context-popover');
@@ -965,8 +988,8 @@ function localize(window, dictionary) {
         if (r.type === 'childList') {
           for (const n of r.addedNodes) {
             if (n.nodeType === 1 && (
-              n.matches?.('[data-testid="model-selector-trigger"], [data-testid="conversation-row-sidebar"], [data-sidebar-row-id], header') ||
-              n.querySelector?.('[data-testid="model-selector-trigger"], [data-testid="conversation-row-sidebar"], [data-sidebar-row-id], [data-testid="titlebar-more-actions"]')
+              n.matches?.('[data-testid="model-selector-trigger"], [data-testid="conversation-row-sidebar"], [data-sidebar-row-id], [data-testid="context-usage-indicator"], header') ||
+              n.querySelector?.('[data-testid="model-selector-trigger"], [data-testid="conversation-row-sidebar"], [data-sidebar-row-id], [data-testid="titlebar-more-actions"], [data-testid="context-usage-indicator"]')
             )) {
               shouldRender = true;
               break;
@@ -974,7 +997,11 @@ function localize(window, dictionary) {
           }
           if (shouldRender) break;
           for (const n of r.removedNodes) {
-            if (n.nodeType === 1 && (n.id === 'ag-titlebar-context-bar' || n.querySelector?.('#ag-titlebar-context-bar'))) {
+            if (n.nodeType === 1 && (
+              n.id === 'ag-titlebar-context-bar' ||
+              n.matches?.('[data-testid="context-usage-indicator"]') ||
+              n.querySelector?.('#ag-titlebar-context-bar, [data-testid="context-usage-indicator"]')
+            )) {
               shouldRender = true;
               break;
             }

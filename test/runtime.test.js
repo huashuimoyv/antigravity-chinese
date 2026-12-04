@@ -723,6 +723,139 @@ test('falls back to csrfToken cookie when __APP_CONFIG__ and localStorage are un
   assert.ok(seenTokens.some(x => x.url.includes('RetrieveUserQuotaSummary') && x.tok === 'cookie_session_2340_tok'));
 });
 
+test('centers home composer, hides greeting and model upgrade banner, and does not mount wallpaper UI', async t => {
+  const html = `
+    <html>
+      <head></head>
+      <body>
+        <div class="agy-home">
+          <div data-media-drop-scope="">
+            <div data-testid="home-greeting">
+              <svg class="home-greeting-mark"></svg>
+              <h1 class="home-greeting-title">Good to see you, 轩辕雪. What's next?</h1>
+            </div>
+            <div class="surface-composer">
+              <div class="relative">
+                <button>This Computer</button>
+                <button>Ameath</button>
+                <button>Local Checkout</button>
+              </div>
+              <div class="surface-composer-card">
+                <div data-testid="agent-input-box"><p class="pointer-events-none">Ask anything, @ to mention, / for actions</p></div>
+              </div>
+            </div>
+            <div role="tooltip">Select Environment (Ctrl+.)</div>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+  const dom = new JSDOM(html, { url: 'https://127.0.0.1:12345/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+
+  const doc = dom.window.document;
+  await waitFor(
+    () => doc.getElementById('ag-center-composer-style'),
+    { message: 'composer style sheet should inject' }
+  );
+
+  const styleText = doc.getElementById('ag-center-composer-style').textContent || '';
+  assert.match(styleText, /\.agy-home\s+\[data-testid="home-greeting"\][\s\S]*display:\s*none\s*!important;/);
+  assert.match(styleText, /\.agy-home\s*>\s*\[data-media-drop-scope\]\s*\{\s*justify-content:\s*center\s*!important;/);
+  assert.match(styleText, /body \.surface-composer,\s*\.surface-composer\s*\{[\s\S]*box-shadow:\s*none\s*!important;/);
+  assert.match(styleText, /\[data-testid="model-selector-plan-footer"\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  assert.doesNotMatch(styleText, /ag-home-wallpaper|backdrop-filter:\s*blur\(64px\)/);
+
+  assert.equal(doc.getElementById('ag-home-wallpaper'), null);
+  assert.equal(doc.getElementById('ag-home-wallpaper-bar'), null);
+  assert.equal(doc.getElementById('ag-home-wallpaper-menu'), null);
+  assert.equal(doc.documentElement.getAttribute('data-ag-home-wallpaper'), null);
+
+  assert.equal(doc.querySelector('[role="tooltip"]').textContent, '选择环境 (Ctrl+.)');
+  const topButtons = [...doc.querySelectorAll('.surface-composer > .relative button')].map(b => b.textContent);
+  assert.equal(topButtons[0], '本机电脑');
+  assert.equal(topButtons[2], '本地检出');
+});
+
+test('omits redundant titlebar context bar when native 2.38.0 context-usage-indicator is active', async t => {
+  const dom = new JSDOM(`
+    <html>
+      <body>
+        <header>
+          <div class="flex">
+            <button data-testid="titlebar-more-actions">More</button>
+          </div>
+        </header>
+        <div class="surface-composer">
+          <button data-testid="context-usage-indicator" aria-label="Context window 2% full"></button>
+        </div>
+      </body>
+    </html>
+  `, { url: 'https://127.0.0.1:12345/c/conv_native_ctx_1' });
+  t.after(() => dom.window.close());
+
+  dom.window.__APP_CONFIG__ = { csrfToken: 'tok_native_ctx' };
+  dom.window.fetch = async url => {
+    const s = String(url);
+    if (s.includes('GetCascadeTrajectoryGeneratorMetadata')) {
+      return {
+        ok: true,
+        json: async () => ({
+          generatorMetadata: [{
+            chatModel: {
+              usage: { model: 'MODEL_PLACEHOLDER_M528', inputTokens: 1200, cacheReadTokens: 4800, outputTokens: 80 },
+              chatStartMetadata: {
+                contextWindowMetadata: { maxContextTokens: 256000, estimatedTokensUsed: 6000 }
+              }
+            }
+          }]
+        })
+      };
+    }
+    if (s.includes('RetrieveUserQuotaSummary')) {
+      return {
+        ok: true,
+        json: async () => ({
+          response: {
+            groups: [
+              {
+                displayName: 'Gemini Models',
+                buckets: [
+                  { bucketId: 'gemini-5h', displayName: 'Five Hour Limit Remaining', window: '5h', remainingFraction: 0.77, resetTime: new Date(Date.now() + 3600000).toISOString() }
+                ]
+              }
+            ]
+          }
+        })
+      };
+    }
+    return { ok: true, json: async () => ({}) };
+  };
+
+  runtime(dom.window, dictionary);
+
+  const doc = dom.window.document;
+  const bar = await waitFor(
+    () => {
+      const el = doc.getElementById('ag-titlebar-context-bar');
+      return el && /缓存 80%/.test(el.textContent) ? el : null;
+    },
+    { message: 'titlebar widget should render cache and quota when native indicator is present' }
+  );
+  assert.doesNotMatch(bar.textContent, /6\.0k \/ 256k/);
+  assert.doesNotMatch(bar.textContent, /2\.3%/);
+  assert.match(bar.textContent, /5h额度 77%/);
+  assert.match(bar.textContent, /轨迹分析/);
+
+  doc.querySelector('[data-testid="context-usage-indicator"]').remove();
+  await waitFor(
+    () => /6\.0k \/ 256k/.test(bar.textContent),
+    { message: 'titlebar widget should restore full context meter when native indicator is removed' }
+  );
+});
+
+
 
 
 
