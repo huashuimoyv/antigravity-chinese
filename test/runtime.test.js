@@ -68,11 +68,53 @@ test('observes dynamic text, attributes, inserted controls and bursts without lo
   observer.disconnect();
 });
 
-test('does not run on websites or non-HTTPS origins', async t => {
-  for (const url of ['https://example.com/', 'http://127.0.0.1/', 'https://127.0.0.1.example.com/']) {
+test('does not run on external websites or unsupported protocols', async t => {
+  for (const url of ['https://example.com/', 'http://example.com/', 'https://127.0.0.1.example.com/', 'http://127.0.0.1.example.com/', 'file:///C:/index.html']) {
     const w = await page(t, '<button>Save</button>', url);
     assert.equal(w.document.querySelector('button').textContent, 'Save');
   }
+});
+
+test('runs on Antigravity 2.40.0+ loopback HTTP origin (http://127.0.0.1)', async t => {
+  const dom = new JSDOM(`
+    <html>
+      <body>
+        <button>Save</button>
+        <button data-testid="model-selector-trigger">Gemini 4 Hydrogen Medium</button>
+        <header><div class="flex"><button data-testid="titlebar-more-actions">More</button></div></header>
+      </body>
+    </html>
+  `, { url: 'http://127.0.0.1:12290/c/cid_http_240' });
+  t.after(() => dom.window.close());
+  dom.window.__APP_CONFIG__ = { csrfToken: 'tok_http_240' };
+  dom.window.fetch = async url => {
+    const s = String(url);
+    if (s.includes('RetrieveUserQuotaSummary')) {
+      return {
+        ok: true,
+        json: async () => ({
+          response: {
+            groups: [{
+              displayName: 'Gemini Models',
+              buckets: [{ bucketId: 'gemini-5h', displayName: 'Five Hour Limit Remaining', window: '5h', remainingFraction: 0.92, resetTime: new Date(Date.now() + 3600000).toISOString() }]
+            }]
+          }
+        })
+      };
+    }
+    return { ok: true, json: async () => ({ generatorMetadata: [] }) };
+  };
+  runtime(dom.window, dictionary);
+  await delay();
+  assert.equal(dom.window.document.querySelector('button').textContent, '保存');
+  const bar = await waitFor(
+    () => {
+      const el = dom.window.document.getElementById('ag-titlebar-context-bar');
+      return el && /5h额度 92%/.test(el.textContent) ? el : null;
+    },
+    { message: 'titlebar quota badge should render on http://127.0.0.1 origin' }
+  );
+  assert.ok(bar);
 });
 
 test('dictionary is exact-only, with unique raw keys and no executable rules', () => {
@@ -853,6 +895,108 @@ test('omits redundant titlebar context bar when native 2.38.0 context-usage-indi
     () => /6\.0k \/ 256k/.test(bar.textContent),
     { message: 'titlebar widget should restore full context meter when native indicator is removed' }
   );
+});
+
+test('labels weekly-only quota badge as 周额度 while still preferring 5h额度 when both exist', async t => {
+  // Case A: only weekly quota buckets exist -> should display 周额度 61%, never 5h额度
+  const domA = new JSDOM(`
+    <html>
+      <body>
+        <button data-testid="model-selector-trigger">Gemini 4 Hydrogen Medium</button>
+        <header><div class="flex"><button data-testid="titlebar-more-actions">More</button></div></header>
+      </body>
+    </html>
+  `, { url: 'https://127.0.0.1:12345/c/cid_weekly_only' });
+  t.after(() => domA.window.close());
+  domA.window.__APP_CONFIG__ = { csrfToken: 'tok_weekly_only' };
+  domA.window.fetch = async url => {
+    const s = String(url);
+    if (s.includes('RetrieveUserQuotaSummary')) {
+      return {
+        ok: true,
+        json: async () => ({
+          response: {
+            groups: [
+              {
+                displayName: 'Gemini Models',
+                buckets: [
+                  { bucketId: 'gemini-weekly', displayName: 'Weekly Limit Remaining', window: 'weekly', remainingFraction: 0.61, resetTime: new Date(Date.now() + 86400000).toISOString() }
+                ]
+              },
+              {
+                displayName: 'Claude and GPT models',
+                buckets: [
+                  { bucketId: 'claude-weekly', displayName: 'Weekly Limit Remaining', window: 'weekly', remainingFraction: 0.61, resetTime: new Date(Date.now() + 86400000).toISOString() }
+                ]
+              }
+            ]
+          }
+        })
+      };
+    }
+    return { ok: true, json: async () => ({ generatorMetadata: [] }) };
+  };
+
+  runtime(domA.window, dictionary);
+  const barA = await waitFor(
+    () => {
+      const el = domA.window.document.getElementById('ag-titlebar-context-bar');
+      return el && /周额度 61%/.test(el.textContent) ? el : null;
+    },
+    { message: 'weekly-only Gemini quota should display 周额度 61%' }
+  );
+  assert.doesNotMatch(barA.textContent, /5h额度/);
+
+  domA.window.document.querySelector('[data-testid="model-selector-trigger"]').textContent = 'Claude Opus 5.5';
+  await waitFor(
+    () => /周额度 61%/.test(barA.textContent),
+    { message: 'weekly-only Claude quota should also display 周额度 61%' }
+  );
+  assert.doesNotMatch(barA.textContent, /5h额度/);
+
+  // Case B: both 5h and weekly buckets exist -> should still prefer 5h额度
+  const domB = new JSDOM(`
+    <html>
+      <body>
+        <button data-testid="model-selector-trigger">Gemini 4 Hydrogen Medium</button>
+        <header><div class="flex"><button data-testid="titlebar-more-actions">More</button></div></header>
+      </body>
+    </html>
+  `, { url: 'https://127.0.0.1:12345/c/cid_both_windows' });
+  t.after(() => domB.window.close());
+  domB.window.__APP_CONFIG__ = { csrfToken: 'tok_both_windows' };
+  domB.window.fetch = async url => {
+    const s = String(url);
+    if (s.includes('RetrieveUserQuotaSummary')) {
+      return {
+        ok: true,
+        json: async () => ({
+          response: {
+            groups: [
+              {
+                displayName: 'Gemini Models',
+                buckets: [
+                  { bucketId: 'gemini-weekly', displayName: 'Weekly Limit Remaining', window: 'weekly', remainingFraction: 0.61, resetTime: new Date(Date.now() + 86400000).toISOString() },
+                  { bucketId: 'gemini-5h', displayName: 'Five Hour Limit Remaining', window: '5h', remainingFraction: 0.88, resetTime: new Date(Date.now() + 3600000).toISOString() }
+                ]
+              }
+            ]
+          }
+        })
+      };
+    }
+    return { ok: true, json: async () => ({ generatorMetadata: [] }) };
+  };
+
+  runtime(domB.window, dictionary);
+  const barB = await waitFor(
+    () => {
+      const el = domB.window.document.getElementById('ag-titlebar-context-bar');
+      return el && /5h额度 88%/.test(el.textContent) ? el : null;
+    },
+    { message: 'when both 5h and weekly quotas exist, titlebar should still prefer 5h额度' }
+  );
+  assert.doesNotMatch(barB.textContent, /周额度/);
 });
 
 

@@ -3,7 +3,7 @@
 // Serialized into the isolated preload world. Keep this function self-contained.
 function localize(window, dictionary) {
   if (window.top !== window || window.__AG_LOCAL_ZH__) return;
-  if (window.location.protocol !== 'https:' || window.location.hostname !== '127.0.0.1') return;
+  if ((window.location.protocol !== 'https:' && window.location.protocol !== 'http:') || window.location.hostname !== '127.0.0.1') return;
   window.__AG_LOCAL_ZH__ = true;
   const document = window.document;
   const protectedSelector = [
@@ -15,7 +15,7 @@ function localize(window, dictionary) {
     '[data-project-id]', '[data-workspace-id]', '[data-local-zh="off"]'
   ].join(',');
   // Deliberately exclude generic div/span/body text: it may be a conversation or filename.
-  const controls = 'button,[role="button"],[role="menuitem"],[role="menuitemradio"],[role="tab"],[role="tooltip"],label,option,[role="option"],[data-mention-menu],[data-testid="side-question-tab-empty"],[data-testid="agent-browser-cross-window-banner"],[data-testid="model-selector-panel"],[data-testid="agent-input-box"] p.pointer-events-none,[role="menu"] .select-none,[data-testid="inline-permission-unsandboxed-warning"],[data-testid="customize-sidebar-modal"],[data-testid="remote-automation-chat-card"],[data-testid="voice-dock"],[data-testid="url-security-chrome-import"],[data-testid="computer-app-policies"],[data-testid="context-usage-panel"],h1,h2,h3,h4,h5,h6,[role="heading"],a,[role="radio"],[role="checkbox"],[role="switch"],summary,[data-testid="ssh-machine-switcher-status"]';
+  const controls = 'button,[role="button"],[role="menuitem"],[role="menuitemradio"],[role="tab"],[role="tooltip"],label,option,[role="option"],[data-mention-menu],[data-testid="side-question-tab-empty"],[data-testid="agent-browser-cross-window-banner"],[data-testid="model-selector-panel"],[data-testid="agent-input-box"] p.pointer-events-none,[role="menu"] .select-none,[data-testid="inline-permission-unsandboxed-warning"],[data-testid="customize-sidebar-modal"],[data-testid="remote-automation-chat-card"],[data-testid="voice-dock"],[data-testid="url-security-chrome-import"],[data-testid="computer-app-policies"],[data-testid="context-usage-panel"],[data-testid="webview-download-drawer"],[data-testid="home-migrate-card"],[data-testid="live-browser-point-to-prompt-notice"],h1,h2,h3,h4,h5,h6,[role="heading"],a,[role="radio"],[role="checkbox"],[role="switch"],summary,[data-testid="ssh-machine-switcher-status"]';
   const panels = new WeakSet();
   let settingsPanel = null;
   const navigation = new Set([
@@ -662,10 +662,10 @@ function localize(window, dictionary) {
         prefix = 'G4周额';
       } else if (cat === 'claude') {
         target = quota.claude5h || quota.claudeWeekly;
-        prefix = '5h额度';
+        prefix = quota.claude5h ? '5h额度' : '周额度';
       } else {
         target = quota.gemini5h || quota.geminiWeekly;
-        prefix = '5h额度';
+        prefix = quota.gemini5h ? '5h额度' : '周额度';
       }
 
       if (!target) return null;

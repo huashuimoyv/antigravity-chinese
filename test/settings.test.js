@@ -1082,5 +1082,137 @@ test('translates Antigravity 2.38.0 Chrome cookie import, computer app permissio
   assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Import cookies from Chrome (github.com)');
 });
 
+test('translates Antigravity 2.39.0 browser download drawer, terminal selection popup, agent emotes, guided model selection, and remote take control', async t => {
+  const html = `
+    <div data-testid="webview-download-drawer">
+      <span>Downloads</span>
+      <button data-testid="webview-downloads-close" aria-label="Close downloads"></button>
+      <div data-testid="webview-downloads-empty">No recent downloads</div>
+      <button data-testid="webview-download-show-in-folder" title="Show in folder"></button>
+      <button data-testid="webview-download-cancel" title="Cancel download"></button>
+    </div>
+    <button data-testid="terminal-selection-popup-quote-button"><span>Quote</span></button>
+    <button data-testid="remote-stream-take-control-button">Take control</button>
+    <div class="settings-modal-container">
+      <div data-testid="agent-emotes-setting-row">
+        <span>Agent emotes</span>
+        <span>Play hover and status emotes on agent avatars</span>
+      </div>
+      <div><span>Guided model selection</span></div>
+    </div>
+    <div class="monaco-editor"><code>Take control</code></div>
+  `;
+  const dom = new JSDOM(html, { url: 'https://127.0.0.1:1234/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  const dlText = doc.querySelector('[data-testid="webview-download-drawer"]').textContent;
+  assert.match(dlText, /下载/);
+  assert.match(dlText, /暂无最近下载/);
+  assert.equal(doc.querySelector('[data-testid="webview-downloads-close"]').getAttribute('aria-label'), '关闭下载列表');
+  assert.equal(doc.querySelector('[data-testid="webview-download-show-in-folder"]').getAttribute('title'), '在文件夹中显示');
+  assert.equal(doc.querySelector('[data-testid="webview-download-cancel"]').getAttribute('title'), '取消下载');
+
+  assert.equal(doc.querySelector('[data-testid="terminal-selection-popup-quote-button"]').textContent, '引用');
+  assert.equal(doc.querySelector('[data-testid="remote-stream-take-control-button"]').textContent, '接管控制');
+
+  const settingsText = doc.querySelector('.settings-modal-container').textContent;
+  assert.match(settingsText, /智能体表情动画/);
+  assert.match(settingsText, /在智能体头像上播放悬停与状态表情动画/);
+  assert.match(settingsText, /引导式模型选择/);
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Take control');
+});
+
+test('translates Antigravity 2.40.0 media modal download/copy, XHigh effort tag, and app consent actions', async t => {
+  const html = `
+    <div data-testid="model-selector-panel">
+      <div role="menuitem"><span>Gemini 4 Neon</span><span>XHigh</span></div>
+    </div>
+    <button data-testid="media-modal-copy" aria-label="Copy image">Copy image</button>
+    <button data-testid="media-modal-download" aria-label="Download image">Download image</button>
+    <button id="dl-video">Download video</button>
+    <button id="allow-once">Allow once</button>
+    <button id="open-app">Open app</button>
+    <div class="monaco-editor"><code>Download image</code></div>
+  `;
+  const dom = new JSDOM(html, { url: 'https://127.0.0.1:1234/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  assert.match(doc.querySelector('[data-testid="model-selector-panel"]').textContent, /Gemini 4 Neon超高/);
+  assert.equal(doc.querySelector('[data-testid="media-modal-copy"]').getAttribute('aria-label'), '复制图片');
+  assert.equal(doc.querySelector('[data-testid="media-modal-download"]').getAttribute('aria-label'), '下载图片');
+  assert.equal(doc.getElementById('dl-video').textContent, '下载视频');
+  assert.equal(doc.getElementById('allow-once').textContent, '仅允许本次');
+  assert.equal(doc.getElementById('open-app').textContent, '打开应用');
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Download image');
+});
+
+test('translates Antigravity 2.41.3 plan refresh, browser element picker, hooks review, migration card, and new settings', async t => {
+  const html = `
+    <div class="settings-modal-container">
+      <div>Settings</div>
+      <div>Appearance</div>
+      <div>Context window indicator</div>
+      <div>Show how full the context window is next to the send button. Click it for a breakdown.</div>
+      <div>Floating chat input</div>
+      <div>Show a floating input bar at the bottom when the side panel is maximized.</div>
+      <div>Hide name and email</div>
+      <div>Default Plugins</div>
+      <div>Include default plugins, such as default skills.</div>
+      <div>Use each model's recommended thinking level. Turn off to choose thinking levels manually.</div>
+      <button id="refresh-plan" aria-label="Refresh plan and quota">Refresh plan and quota</button>
+    </div>
+    <div data-testid="home-migrate-card">
+      <div>Migrate your stuff?</div>
+      <div>Bring rules, skills, MCP servers, and recent local chats from other coding apps into Antigravity.</div>
+      <button data-testid="home-migrate-card-yes">Import to Antigravity</button>
+    </div>
+    <div data-testid="live-browser-point-to-prompt-notice">
+      <div>Add a page element to chat</div>
+      <div>Click an element to add it to the chat. Press Esc to cancel.</div>
+    </div>
+    <dialog>
+      <h2>Review hooks before installing</h2>
+      <div>Runs before tool calls</div>
+      <div>Disabled by your organization</div>
+    </dialog>
+    <div class="monaco-editor"><code>Refresh plan and quota</code></div>
+  `;
+  const dom = new JSDOM(html, { url: 'http://127.0.0.1:12290/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  const settingsText = doc.querySelector('.settings-modal-container').textContent;
+  assert.match(settingsText, /上下文窗口指示器/);
+  assert.match(settingsText, /悬浮聊天输入框/);
+  assert.match(settingsText, /隐藏姓名与邮箱/);
+  assert.match(settingsText, /默认插件/);
+  assert.match(settingsText, /使用各模型推荐的思考深度/);
+  assert.equal(doc.getElementById('refresh-plan').textContent, '刷新方案与额度');
+  assert.equal(doc.getElementById('refresh-plan').getAttribute('aria-label'), '刷新方案与额度');
+
+  const migrateText = doc.querySelector('[data-testid="home-migrate-card"]').textContent;
+  assert.match(migrateText, /迁移已有配置？/);
+  assert.match(migrateText, /导入到 Antigravity/);
+
+  const pickerText = doc.querySelector('[data-testid="live-browser-point-to-prompt-notice"]').textContent;
+  assert.match(pickerText, /添加页面元素到对话/);
+  assert.match(pickerText, /点击页面元素以添加到对话/);
+
+  const dialogText = doc.querySelector('dialog').textContent;
+  assert.match(dialogText, /安装前请先检查钩子/);
+  assert.match(dialogText, /工具调用前运行/);
+  assert.match(dialogText, /已被你的组织停用/);
+
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Refresh plan and quota');
+});
+
 
 

@@ -197,10 +197,10 @@ function startContextMonitor(window, document) {
       prefix = 'G4周额';
     } else if (cat === 'claude') {
       target = quota.claude5h || quota.claudeWeekly;
-      prefix = '5h额度';
+      prefix = quota.claude5h ? '5h额度' : '周额度';
     } else {
       target = quota.gemini5h || quota.geminiWeekly;
-      prefix = '5h额度';
+      prefix = quota.gemini5h ? '5h额度' : '周额度';
     }
 
     if (!target) return null;
