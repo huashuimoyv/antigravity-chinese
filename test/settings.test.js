@@ -203,7 +203,7 @@ test('translates voice mode settings, token usage breakdowns, outside project he
 
   const doc = dom.window.document;
   assert.equal(doc.querySelector('#voice h3').textContent, '语音模式');
-  assert.equal(doc.querySelector('#voice div:nth-of-type(1) span:first-of-type').textContent, '音色');
+  assert.equal(doc.querySelector('#voice div:nth-of-type(1) span:first-of-type').textContent, '语音');
   assert.equal(doc.querySelector('#voice div:nth-of-type(1) span:nth-of-type(2)').textContent, '语音模式中使用的音色。由 Gemini Live 提供技术支持。');
   assert.equal(doc.querySelector('#voice div:nth-of-type(1) button').textContent, '更改');
   assert.equal(doc.querySelector('#voice div:nth-of-type(2) span:first-of-type').textContent, '麦克风');
@@ -1212,6 +1212,79 @@ test('translates Antigravity 2.41.3 plan refresh, browser element picker, hooks 
   assert.match(dialogText, /已被你的组织停用/);
 
   assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Refresh plan and quota');
+});
+
+test('translates Antigravity 2.42.0 redesigned settings, browser add-to-chat, plugin updates, pairing modal, and custom MCP form', async t => {
+  const html = `
+    <div class="settings-modal-container">
+      <div>Preferences</div>
+      <div>General</div>
+      <div>Configure your interface layout, chat input, application behavior, and workspace defaults.</div>
+      <div>Voice</div>
+      <div>Configure voice mode and speech dictation preferences.</div>
+      <div>Native audio dictation</div>
+      <div>Agent</div>
+      <div>Permissions</div>
+      <div>Control what the agent can access and run without asking for approval.</div>
+      <div>Agent Access</div>
+      <div>System</div>
+      <div>Developer</div>
+      <div>Display language for the application interface</div>
+    </div>
+    <div data-testid="chat-automation-card">
+      <button data-testid="chat-automation-card-open">Open automation</button>
+    </div>
+    <div data-testid="webview-picked-element-actions">
+      <button data-testid="webview-picked-element-add-to-chat">Add to Chat</button>
+    </div>
+    <div data-testid="plugin-updates-popover">
+      <div>Auto-updated</div>
+      <button data-testid="plugin-updates-all-button">Update all</button>
+      <div>Updates also apply automatically on next restart.</div>
+    </div>
+    <div data-testid="rc-pairing-modal">
+      <div>Pair a new device</div>
+      <div>10-digit pairing code</div>
+      <button data-testid="rc-pairing-generate-new-code-button">Generate new code</button>
+    </div>
+    <div data-testid="dictation-native-audio-prompt">
+      <div>New: Gemini can listen to your voice directly. Turn this on to attach your recording so the model hears it natively, not just the transcript.</div>
+    </div>
+    <div data-testid="custom-mcp-server-form">
+      <div>Add custom MCP server</div>
+      <div>Client ID</div>
+      <div>Your own OAuth client</div>
+    </div>
+    <div class="monaco-editor"><code>Pair a new device</code></div>
+  `;
+  const dom = new JSDOM(html, { url: 'http://127.0.0.1:12290/' });
+  t.after(() => dom.window.close());
+  runtime(dom.window, dictionary);
+  await pause();
+
+  const doc = dom.window.document;
+  const settingsText = doc.querySelector('.settings-modal-container').textContent;
+  assert.match(settingsText, /偏好设置/);
+  assert.match(settingsText, /配置界面布局、聊天输入、应用行为和工作区默认项/);
+  assert.match(settingsText, /语音/);
+  assert.match(settingsText, /原生音频听写/);
+  assert.match(settingsText, /智能体/);
+  assert.match(settingsText, /智能体访问权限/);
+  assert.match(settingsText, /系统/);
+  assert.match(settingsText, /开发者/);
+  assert.match(settingsText, /应用界面的显示语言/);
+
+  assert.equal(doc.querySelector('[data-testid="chat-automation-card-open"]').textContent, '打开自动化任务');
+  assert.equal(doc.querySelector('[data-testid="webview-picked-element-add-to-chat"]').textContent, '添加到对话');
+  assert.match(doc.querySelector('[data-testid="plugin-updates-popover"]').textContent, /已自动更新/);
+  assert.equal(doc.querySelector('[data-testid="plugin-updates-all-button"]').textContent, '全部更新');
+  assert.match(doc.querySelector('[data-testid="rc-pairing-modal"]').textContent, /配对新设备/);
+  assert.match(doc.querySelector('[data-testid="rc-pairing-modal"]').textContent, /10 位配对码/);
+  assert.equal(doc.querySelector('[data-testid="rc-pairing-generate-new-code-button"]').textContent, '生成新配对码');
+  assert.match(doc.querySelector('[data-testid="dictation-native-audio-prompt"]').textContent, /Gemini 可直接聆听你的语音/);
+  assert.match(doc.querySelector('[data-testid="custom-mcp-server-form"]').textContent, /添加自定义 MCP 服务器/);
+  assert.match(doc.querySelector('[data-testid="custom-mcp-server-form"]').textContent, /使用自有 OAuth 客户端/);
+  assert.equal(doc.querySelector('.monaco-editor code').textContent, 'Pair a new device');
 });
 
 

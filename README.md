@@ -1,6 +1,6 @@
 # Antigravity 本地汉化与增强套件 (Windows 专属)
 
-**专为 Google Antigravity (2.12.2 ~ 2.41.3+) 打造的高安全、纯离线、逐字节可还原的 Windows 本地汉化与功能增强工具。**
+**专为 Google Antigravity (2.12.2 ~ 2.42.0+) 打造的高安全、纯离线、逐字节可还原的 Windows 本地汉化与功能增强工具。**
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%20Only-red?logo=windows)](https://www.microsoft.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.12-339933?logo=node.js)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-63%20Passed-brightgreen)](test/)
+[![Tests](https://img.shields.io/badge/Tests-64%20Passed-brightgreen)](test/)
 
 </div>
 
@@ -37,13 +37,13 @@
 
 ### 环境要求
 - **操作系统**：Windows 10 / Windows 11（**不支持 macOS**）
-- **客户端**：Antigravity 桌面客户端（官方认证支持 2.12.2 ~ 2.41.3 及后续微版本）
+- **客户端**：Antigravity 桌面客户端（官方认证支持 2.12.2 ~ 2.42.0 及后续微版本）
 
 ---
 
 ### 方法一：便携桌面版（推荐）
 
-1. 前往 [Releases 页面](https://github.com/huashuimoyv/antigravity-chinese/releases/latest) 下载最新版 `antigravity-chinese-v1.0.18-portable.zip`；
+1. 前往 [Releases 页面](https://github.com/huashuimoyv/antigravity-chinese/releases/latest) 下载最新版 `antigravity-chinese-v1.0.19-portable.zip`；
 2. 解压到任意目录，双击运行 **`启动汉化工具.exe`**；
 3. 点击界面的 **“一键启动 Antigravity”**（或 “更新补丁并启动”），工具会自动完成打补丁并拉起客户端。
 

@@ -15,7 +15,7 @@ function localize(window, dictionary) {
     '[data-project-id]', '[data-workspace-id]', '[data-local-zh="off"]'
   ].join(',');
   // Deliberately exclude generic div/span/body text: it may be a conversation or filename.
-  const controls = 'button,[role="button"],[role="menuitem"],[role="menuitemradio"],[role="tab"],[role="tooltip"],label,option,[role="option"],[data-mention-menu],[data-testid="side-question-tab-empty"],[data-testid="agent-browser-cross-window-banner"],[data-testid="model-selector-panel"],[data-testid="agent-input-box"] p.pointer-events-none,[role="menu"] .select-none,[data-testid="inline-permission-unsandboxed-warning"],[data-testid="customize-sidebar-modal"],[data-testid="remote-automation-chat-card"],[data-testid="voice-dock"],[data-testid="url-security-chrome-import"],[data-testid="computer-app-policies"],[data-testid="context-usage-panel"],[data-testid="webview-download-drawer"],[data-testid="home-migrate-card"],[data-testid="live-browser-point-to-prompt-notice"],h1,h2,h3,h4,h5,h6,[role="heading"],a,[role="radio"],[role="checkbox"],[role="switch"],summary,[data-testid="ssh-machine-switcher-status"]';
+  const controls = 'button,[role="button"],[role="menuitem"],[role="menuitemradio"],[role="tab"],[role="tooltip"],label,option,[role="option"],[data-mention-menu],[data-testid="side-question-tab-empty"],[data-testid="agent-browser-cross-window-banner"],[data-testid="model-selector-panel"],[data-testid="agent-input-box"] p.pointer-events-none,[role="menu"] .select-none,[data-testid="inline-permission-unsandboxed-warning"],[data-testid="customize-sidebar-modal"],[data-testid="remote-automation-chat-card"],[data-testid="chat-automation-card"],[data-testid="voice-dock"],[data-testid="url-security-chrome-import"],[data-testid="computer-app-policies"],[data-testid="context-usage-panel"],[data-testid="webview-download-drawer"],[data-testid="home-migrate-card"],[data-testid="live-browser-point-to-prompt-notice"],[data-testid="webview-picked-element-actions"],[data-testid="plugin-updates-popover"],[data-testid="rc-pairing-modal"],[data-testid="rc-status-popover"],[data-testid="dictation-native-audio-prompt"],[data-testid="computer-browser-use-prompt"],[data-testid="custom-mcp-server-form"],h1,h2,h3,h4,h5,h6,[role="heading"],a,[role="radio"],[role="checkbox"],[role="switch"],summary,[data-testid="ssh-machine-switcher-status"]';
   const panels = new WeakSet();
   let settingsPanel = null;
   const navigation = new Set([
@@ -51,7 +51,7 @@ function localize(window, dictionary) {
       if ((!anchors.includes(value) && !navigationAnchor) || !eligible(text.parentElement)) continue;
       for (let parent = text.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
         const content = parent.textContent;
-        if (['Application', 'Customizations', 'Browser', 'Appearance', 'Models'].some(key =>
+        if (['Preferences', 'Permissions', 'Application', 'Customizations', 'Browser', 'Appearance', 'Models'].some(key =>
           content.includes(key) || (dictionary[key] && content.includes(dictionary[key])))) {
           const panel = navigationAnchor ? parent.parentElement : parent;
           if (panel && panel !== document.body && panel !== document.documentElement) {
