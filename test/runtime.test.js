@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const runtime = require('../src/runtime');
+const dashboard = require('../src/dashboard');
 const dictionary = require('../dict/zh-CN.json');
 const delay = (ms = 100) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -104,17 +105,18 @@ test('runs on Antigravity 2.40.0+ loopback HTTP origin (http://127.0.0.1)', asyn
     }
     return { ok: true, json: async () => ({ generatorMetadata: [] }) };
   };
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
   await delay();
   assert.equal(dom.window.document.querySelector('button').textContent, '保存');
   const bar = await waitFor(
     () => {
-      const el = dom.window.document.getElementById('ag-titlebar-context-bar');
+      const el = dom.window.document.getElementById('ag-pulse-bar');
       return el && /5h额度 92%/.test(el.textContent) ? el : null;
     },
-    { message: 'titlebar quota badge should render on http://127.0.0.1 origin' }
+    { message: 'inline pulse quota badge should render on http://127.0.0.1 origin' }
   );
   assert.ok(bar);
+  assert.equal(dom.window.document.getElementById('ag-titlebar-context-bar'), null);
 });
 
 test('dictionary is exact-only, with unique raw keys and no executable rules', () => {
@@ -138,17 +140,21 @@ test('translates extended controls and auxiliary navigation items', async t => {
   assert.equal(w.document.querySelector('textarea').value, 'Custom code');
 });
 
-test('mounts titlebar context monitor widget and renders token breakdown and cache ratio', async t => {
+test('mounts top titlebar pulse bar beside more-actions and renders token breakdown and cache ratio', async t => {
   const html = `
     <html>
       <head></head>
       <body>
         <div data-testid="conversation-row-sidebar" data-selected="true" data-cascade-id="test-cid-101"></div>
         <header>
-          <div>
+          <div class="titlebar-actions">
             <button data-testid="titlebar-more-actions">More</button>
           </div>
         </header>
+        <div data-testid="agent-input-box">
+          <div contenteditable="true"></div>
+          <button data-testid="model-selector-trigger">Gemini 4 Neon</button>
+        </div>
       </body>
     </html>
   `;
@@ -180,25 +186,27 @@ test('mounts titlebar context monitor widget and renders token breakdown and cac
     })
   });
 
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
 
   const bar = await waitFor(
     () => {
-      const el = dom.window.document.getElementById('ag-titlebar-context-bar');
+      const el = dom.window.document.getElementById('ag-pulse-bar');
       return el && /20\.0k \/ 256k/.test(el.textContent) ? el : null;
     },
-    { message: 'context monitor widget should mount and render token breakdown' }
+    { message: 'top titlebar pulse bar should mount and render token breakdown' }
   );
-  assert.ok(bar, 'context monitor widget should be mounted');
+  assert.ok(bar, 'top titlebar pulse bar should be mounted');
+  assert.equal(bar.parentElement.className, 'titlebar-actions', 'should mount inside top header actions container');
+  assert.equal(bar.nextElementSibling.getAttribute('data-testid'), 'titlebar-more-actions', 'should sit directly before titlebar-more-actions');
+  assert.equal(bar.getAttribute('data-no-drag'), '', 'must opt out of Electron titlebar drag region');
   assert.match(bar.textContent, /20\.0k \/ 256k/);
   assert.match(bar.textContent, /缓存 75%/);
-  // Verify that redundant textual tokens (系统 xx, 工具 xx, 消息 xx) are eliminated
   assert.doesNotMatch(bar.textContent, /系统 \d/);
   assert.doesNotMatch(bar.textContent, /工具 \d/);
   assert.doesNotMatch(bar.textContent, /消息 \d/);
 });
 
-test('renders model quota limits in titlebar and popover, preferring 5h quota for models and weekly for Gemini 4', async t => {
+test('renders model quota limits in inline pulse bar and popover, preferring 5h quota for models and weekly for Gemini 4', async t => {
   const html = `
     <html>
       <head></head>
@@ -261,16 +269,16 @@ test('renders model quota limits in titlebar and popover, preferring 5h quota fo
     };
   };
 
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
 
   const bar = await waitFor(
     () => {
-      const el = dom.window.document.getElementById('ag-titlebar-context-bar');
+      const el = dom.window.document.getElementById('ag-pulse-bar');
       return el && /5h额度 96%/.test(el.textContent) && /缓存 90%/.test(el.textContent) ? el : null;
     },
-    { message: 'context monitor widget should mount and render initial 5h quota' }
+    { message: 'inline pulse bar should mount and render initial 5h quota' }
   );
-  assert.ok(bar, 'context monitor widget should be mounted');
+  assert.ok(bar, 'inline pulse bar should be mounted');
   assert.match(bar.textContent, /5h额度 96%/, 'should render 5h limit for normal Gemini model');
   assert.match(bar.textContent, /缓存 90%/, 'should retain cache hit ratio');
 
@@ -278,21 +286,22 @@ test('renders model quota limits in titlebar and popover, preferring 5h quota fo
   const trigger = dom.window.document.querySelector('[data-testid="model-selector-trigger"]');
   trigger.textContent = 'Gemini 4 Argon 中';
 
-  // Click widget to open popover and force refresh
-  bar.querySelector('[data-ag-action="toggle-popover"]').click();
+  // Click quota pill to open popover and force refresh
+  bar.querySelector('[data-ag-pill="quota"]').click();
   const pop = await waitFor(
     () => {
-      const p = dom.window.document.getElementById('ag-titlebar-context-popover');
-      return /G4周额 61%/.test(bar.textContent) && p && p.style.display !== 'none' ? p : null;
+      const p = dom.window.document.getElementById('ag-pulse-popover');
+      return /G4周额 61%/.test(bar.textContent) && p ? p : null;
     },
     { message: 'should switch to weekly limit for Gemini 4 Argon and show popover' }
   );
 
   assert.match(bar.textContent, /G4周额 61%/, 'should switch to weekly limit for Gemini 4 Argon');
-  assert.ok(pop && pop.style.display !== 'none', 'popover should be visible');
-  assert.match(pop.textContent, /模型用量额度概览/);
+  assert.ok(pop, 'popover should be visible');
+  assert.match(pop.textContent, /模型额度与消耗预测/);
   assert.match(pop.textContent, /Gemini 4 Argon/);
   assert.match(pop.textContent, /61%/);
+  assert.match(pop.textContent, /节奏预测：/);
 });
 
 test('automatically localizes English sidebar conversation titles to Chinese via RPC', async t => {
@@ -408,16 +417,16 @@ test('treats Gemini 4 Hydrogen as Gemini Models quota pool rather than Argon wee
     };
   };
 
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
 
   const bar = await waitFor(
     () => {
-      const el = dom.window.document.getElementById('ag-titlebar-context-bar');
+      const el = dom.window.document.getElementById('ag-pulse-bar');
       return el && /5h额度 89%/.test(el.textContent) ? el : null;
     },
-    { message: 'context monitor widget should mount with Hydrogen 5h quota' }
+    { message: 'inline pulse bar should mount with Hydrogen 5h quota' }
   );
-  assert.ok(bar, 'context monitor widget should be mounted');
+  assert.ok(bar, 'inline pulse bar should be mounted');
   assert.match(bar.textContent, /5h额度 89%/, 'Gemini 4 Hydrogen must use Gemini 5h quota instead of Argon 20%');
   assert.doesNotMatch(bar.textContent, /G4周额/, 'Gemini 4 Hydrogen must not show G4周额');
 
@@ -431,57 +440,61 @@ test('treats Gemini 4 Hydrogen as Gemini Models quota pool rather than Argon wee
   assert.match(bar.textContent, /G4周额 20%/, 'Gemini 4 Argon should show Argon weekly quota');
 
   // Open popover while on Argon, then switch back to Hydrogen Extra via outside click + model change
-  bar.querySelector('[data-ag-action="toggle-popover"]').click();
+  bar.querySelector('[data-ag-pill="quota"]').click();
   await waitFor(
     () => {
-      const p = dom.window.document.getElementById('ag-titlebar-context-popover');
-      return p && p.style.display !== 'none' && /Gemini 4 Argon/.test(p.textContent);
+      const p = dom.window.document.getElementById('ag-pulse-popover');
+      return p && /Gemini 4 Argon/.test(p.textContent);
     },
-    { message: 'clicking toggle button should open popover for Argon' }
+    { message: 'clicking quota pill should open popover for Argon' }
   );
 
   trigger.click();
   trigger.textContent = 'Gemini 4 Hydrogen Extra';
   await waitFor(
-    () => {
-      const p = dom.window.document.getElementById('ag-titlebar-context-popover');
-      return /5h额度 89%/.test(bar.textContent) && p && p.style.display === 'none';
-    },
+    () => /5h额度 89%/.test(bar.textContent) && !dom.window.document.getElementById('ag-pulse-popover'),
     { message: 'switching back to Hydrogen Extra should close popover on outside click and restore 5h quota' }
   );
   assert.match(bar.textContent, /5h额度 89%/, 'switching back to Hydrogen Extra should restore 5h quota');
   assert.doesNotMatch(bar.textContent, /G4周额/, 'switching back to Hydrogen Extra must clear G4周额');
 
-  // Re-query toggle button because bar.innerHTML re-renders replace child nodes; toggle open & closed
-  bar.querySelector('[data-ag-action="toggle-popover"]').click();
+  // Re-query quota pill because bar.innerHTML re-renders replace child nodes; toggle open & closed
+  bar.querySelector('[data-ag-pill="quota"]').click();
   const pop = await waitFor(
     () => {
-      const p = dom.window.document.getElementById('ag-titlebar-context-popover');
-      return p && p.style.display !== 'none' && /Gemini 系列 · Hydrogen\/Flash \(5小时\)/.test(p.textContent) ? p : null;
+      const p = dom.window.document.getElementById('ag-pulse-popover');
+      return p && /Gemini 系列 \(5小时\)/.test(p.textContent) ? p : null;
     },
-    { message: 'clicking fresh toggle button should open popover with Hydrogen quota details' }
+    { message: 'clicking fresh quota pill should open popover with Hydrogen quota details' }
   );
-  assert.match(pop.textContent, /Gemini 系列 · Hydrogen\/Flash \(5小时\)/);
-  assert.match(pop.textContent, /Gemini 系列 · Hydrogen\/Flash \(周额度\)/);
+  assert.match(pop.textContent, /Gemini 系列 \(5小时\)/);
+  assert.match(pop.textContent, /Gemini 系列 \(周额度\)/);
   assert.match(pop.textContent, /57%/);
-  assert.match(pop.textContent, /gemini-4-hydrogen/);
+  assert.match(pop.textContent, /Gemini 4 Hydrogen/);
 
-  bar.querySelector('[data-ag-action="toggle-popover"]').click();
+  bar.querySelector('[data-ag-pill="quota"]').click();
   await waitFor(
-    () => pop.style.display === 'none',
-    { message: 'clicking fresh toggle button again should close popover' }
+    () => !dom.window.document.getElementById('ag-pulse-popover'),
+    { message: 'clicking fresh quota pill again should close popover' }
   );
 
   // Switch to an empty conversation and re-open popover to verify empty-conversation support
   emptyMetadata = true;
   const row = dom.window.document.querySelector('[data-testid="conversation-row-sidebar"]');
   row.setAttribute('data-cascade-id', 'test-cid-empty');
-  bar.querySelector('[data-ag-action="toggle-popover"]').click();
   await waitFor(
-    () => /新对话/.test(bar.textContent) && /5h额度 89%/.test(bar.textContent) && pop.style.display !== 'none',
-    { message: 'empty conversation should still render 新对话, active 5h quota, and quota popover' }
+    () => /5h额度 89%/.test(bar.textContent) && !/缓存/.test(bar.textContent),
+    { message: 'empty conversation should clear session cache pill while retaining active 5h quota' }
   );
-  assert.match(pop.textContent, /模型用量额度概览/);
+  bar.querySelector('[data-ag-pill="quota"]').click();
+  const emptyPop = await waitFor(
+    () => {
+      const p = dom.window.document.getElementById('ag-pulse-popover');
+      return p && /模型额度与消耗预测/.test(p.textContent) ? p : null;
+    },
+    { message: 'empty conversation should still open quota popover' }
+  );
+  assert.match(emptyPop.textContent, /模型额度与消耗预测/);
 });
 
 test('routes Gemini 4 Carbon and Claude Opus 5.5 Max to their proper quota pools', async t => {
@@ -548,10 +561,10 @@ test('routes Gemini 4 Carbon and Claude Opus 5.5 Max to their proper quota pools
     };
   };
 
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
   const bar = await waitFor(
     () => {
-      const el = dom.window.document.getElementById('ag-titlebar-context-bar');
+      const el = dom.window.document.getElementById('ag-pulse-bar');
       return el && /5h额度 91%/.test(el.textContent) ? el : null;
     },
     { message: 'Gemini 4 Carbon should use Gemini Models 5h quota pool' }
@@ -565,13 +578,13 @@ test('routes Gemini 4 Carbon and Claude Opus 5.5 Max to their proper quota pools
     { message: 'Claude Opus 5.5 Max should use Claude 5h quota pool' }
   );
 
-  bar.querySelector('[data-ag-action="toggle-popover"]').click();
+  bar.querySelector('[data-ag-pill="quota"]').click();
   const pop = await waitFor(
     () => {
-      const p = dom.window.document.getElementById('ag-titlebar-context-popover');
-      return p && p.style.display !== 'none' && /gemini-4-carbon/.test(p.textContent) ? p : null;
+      const p = dom.window.document.getElementById('ag-pulse-popover');
+      return p && /Gemini 4 Carbon/.test(p.textContent) ? p : null;
     },
-    { message: 'popover should resolve M670 to gemini-4-carbon' }
+    { message: 'popover should resolve M670 to Gemini 4 Carbon' }
   );
   assert.match(pop.textContent, /64%/);
 
@@ -667,13 +680,13 @@ test('reads 2.34.0 session CSRF token asynchronously from localStorage for conte
     return { ok: true, json: async () => ({}) };
   };
 
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
 
   const bar = await waitFor(
-    () => dom.window.document.getElementById('ag-titlebar-context-bar'),
-    { message: 'titlebar widget should mount even before CSRF token arrives' }
+    () => dom.window.document.getElementById('ag-pulse-bar'),
+    { message: 'inline pulse bar should mount even before CSRF token arrives' }
   );
-  assert.match(bar.textContent, /上下文加载中…/);
+  assert.ok(bar.querySelector('[data-ag-action="open-usage-modal"]'));
   assert.equal(seenTokens.length, 0, 'no RPC requests should fire while CSRF token is unavailable');
 
   setTimeout(() => {
@@ -751,11 +764,11 @@ test('falls back to csrfToken cookie when __APP_CONFIG__ and localStorage are un
     };
   };
 
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
 
   const bar = await waitFor(
     () => {
-      const el = dom.window.document.getElementById('ag-titlebar-context-bar');
+      const el = dom.window.document.getElementById('ag-pulse-bar');
       return el && /6\.0k \/ 256k/.test(el.textContent) && /5h额度 77%/.test(el.textContent) ? el : null;
     },
     { message: 'cookie fallback CSRF token should load context and quota' }
@@ -820,7 +833,7 @@ test('centers home composer, hides greeting and model upgrade banner, and does n
   assert.equal(topButtons[2], '本地检出');
 });
 
-test('omits redundant titlebar context bar when native 2.38.0 context-usage-indicator is active', async t => {
+test('omits redundant context percent in inline pulse bar when native 2.38.0 context-usage-indicator is active', async t => {
   const dom = new JSDOM(`
     <html>
       <body>
@@ -830,6 +843,7 @@ test('omits redundant titlebar context bar when native 2.38.0 context-usage-indi
           </div>
         </header>
         <div class="surface-composer">
+          <button data-testid="model-selector-trigger">Gemini 4 Hydrogen</button>
           <button data-testid="context-usage-indicator" aria-label="Context window 2% full"></button>
         </div>
       </body>
@@ -875,25 +889,24 @@ test('omits redundant titlebar context bar when native 2.38.0 context-usage-indi
     return { ok: true, json: async () => ({}) };
   };
 
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dictionary, dashboard);
 
   const doc = dom.window.document;
   const bar = await waitFor(
     () => {
-      const el = doc.getElementById('ag-titlebar-context-bar');
-      return el && /缓存 80%/.test(el.textContent) ? el : null;
+      const el = doc.getElementById('ag-pulse-bar');
+      return el && /缓存 80%/.test(el.textContent) && /5h额度 77%/.test(el.textContent) ? el : null;
     },
-    { message: 'titlebar widget should render cache and quota when native indicator is present' }
+    { message: 'inline pulse bar should render cache and quota when native indicator is present' }
   );
   assert.doesNotMatch(bar.textContent, /6\.0k \/ 256k/);
-  assert.doesNotMatch(bar.textContent, /2\.3%/);
+  assert.doesNotMatch(bar.textContent, /2%\s*·/);
   assert.match(bar.textContent, /5h额度 77%/);
-  assert.match(bar.textContent, /轨迹分析/);
 
   doc.querySelector('[data-testid="context-usage-indicator"]').remove();
   await waitFor(
-    () => /6\.0k \/ 256k/.test(bar.textContent),
-    { message: 'titlebar widget should restore full context meter when native indicator is removed' }
+    () => /6\.0k \/ 256k/.test(bar.querySelector('[data-ag-pill="quota"]').textContent),
+    { message: 'top titlebar pulse bar should restore context tokens when native indicator is removed' }
   );
 });
 
@@ -937,10 +950,10 @@ test('labels weekly-only quota badge as 周额度 while still preferring 5h额�
     return { ok: true, json: async () => ({ generatorMetadata: [] }) };
   };
 
-  runtime(domA.window, dictionary);
+  runtime(domA.window, dictionary, dashboard);
   const barA = await waitFor(
     () => {
-      const el = domA.window.document.getElementById('ag-titlebar-context-bar');
+      const el = domA.window.document.getElementById('ag-pulse-bar');
       return el && /周额度 61%/.test(el.textContent) ? el : null;
     },
     { message: 'weekly-only Gemini quota should display 周额度 61%' }
@@ -988,13 +1001,13 @@ test('labels weekly-only quota badge as 周额度 while still preferring 5h额�
     return { ok: true, json: async () => ({ generatorMetadata: [] }) };
   };
 
-  runtime(domB.window, dictionary);
+  runtime(domB.window, dictionary, dashboard);
   const barB = await waitFor(
     () => {
-      const el = domB.window.document.getElementById('ag-titlebar-context-bar');
+      const el = domB.window.document.getElementById('ag-pulse-bar');
       return el && /5h额度 88%/.test(el.textContent) ? el : null;
     },
-    { message: 'when both 5h and weekly quotas exist, titlebar should still prefer 5h额度' }
+    { message: 'when both 5h and weekly quotas exist, pulse bar should still prefer 5h额度' }
   );
   assert.doesNotMatch(barB.textContent, /周额度/);
 });

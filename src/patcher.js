@@ -7,6 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { Script } = require('node:vm');
 const asar = require('./asar');
 const runtime = require('./runtime');
+const dashboard = require('./dashboard');
 const menuRuntime = require('./menu');
 const dictionary = require('../dict/zh-CN.json');
 const MARKER = 'ANTIGRAVITY_LOCAL_ZH_V1';
@@ -97,7 +98,7 @@ function build(buffer) {
     }
   }
   const before = asar.read(asar.parse(buffer), PRELOAD);
-  const addition = `\n;/* ${MARKER} */\ntry { (${runtime.toString()})(window, ${JSON.stringify(dictionary)}); } catch (error) { console.error('[local-zh]', error); }\n`;
+  const addition = `\n;/* ${MARKER} */\ntry { (${runtime.toString()})(window, ${JSON.stringify(dictionary)}, ${dashboard.toString()}); } catch (error) { console.error('[local-zh]', error); }\n`;
   const after = Buffer.concat([before, Buffer.from(addition)]);
   new Script(after.toString('utf8'), { filename: PRELOAD });
   let output = asar.replace(buffer, PRELOAD, after);

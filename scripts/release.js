@@ -25,6 +25,7 @@ const REQUIRED_PORTABLE_FILES = Object.freeze([
   'src/menu.js',
   'src/patcher.js',
   'src/runtime.js',
+  'src/dashboard.js',
   'src/context-monitor.standalone.js',
   'dict/zh-CN.json',
   'gui/window.xaml',
