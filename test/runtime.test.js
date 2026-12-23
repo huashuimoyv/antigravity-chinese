@@ -22,57 +22,25 @@ async function waitFor(predicate, { timeout = 2000, interval = 10, message = 'co
 async function page(t, html, url = 'https://127.0.0.1:12345/') {
   const dom = new JSDOM(html, { url });
   t.after(() => dom.window.close());
-  runtime(dom.window, dictionary);
+  runtime(dom.window, dashboard);
   await delay();
   return dom.window;
 }
 
-test('translates exact UI text and attributes, preserving spacing, values and unrelated text', async t => {
-  const w = await page(t, '<button>  Save  </button><input placeholder="Search..." value="Save"><div>Settings</div><button>Save report.txt</button>');
-  assert.equal(w.document.querySelector('button').textContent, '  保存  ');
-  assert.equal(w.document.querySelector('input').placeholder, '搜索…');
-  assert.equal(w.document.querySelector('input').value, 'Save');
+test('leaves web page DOM text untouched so official Antigravity localization handles web UI cleanly', async t => {
+  const w = await page(t, '<button>  Save  </button><input placeholder="Search..." value="Save"><div>Settings</div>');
+  assert.equal(w.document.querySelector('button').textContent, '  Save  ');
+  assert.equal(w.document.querySelector('input').placeholder, 'Search...');
   assert.equal(w.document.querySelector('div').textContent, 'Settings');
-  assert.equal(w.document.querySelectorAll('button')[1].textContent, 'Save report.txt');
-});
-
-test('protects deeply nested editor, terminal, prose, messages and editable regions', async t => {
-  const regions = ['<pre>', '<code>', '<div class="monaco-editor">', '<div class="xterm">',
-    '<div class="prose">', '<div data-message-id="1">', '<div data-conversation-id="1">',
-    '<div contenteditable="true">', '<div role="textbox">', '<div data-local-zh="off">'];
-  const html = regions.map(start => `${start}<div><div><div><div><button title="Save">Save</button></div></div></div></div>${start.startsWith('<pre') ? '</pre>' : start.startsWith('<code') ? '</code>' : '</div>'}`).join('');
-  const w = await page(t, html);
-  for (const button of w.document.querySelectorAll('button')) {
-    assert.equal(button.textContent, 'Save');
-    assert.equal(button.title, 'Save');
-  }
-});
-
-test('observes dynamic text, attributes, inserted controls and bursts without loops', async t => {
-  const w = await page(t, '<button title="Save">Save</button>');
-  const button = w.document.querySelector('button');
-  button.firstChild.nodeValue = 'Cancel';
-  button.title = 'Close';
-  for (let i = 0; i < 550; i++) {
-    const item = w.document.createElement('button'); item.textContent = 'Settings'; w.document.body.append(item);
-  }
-  await waitFor(
-    () => button.textContent === '取消' && button.title === '关闭' && w.document.body.lastChild.textContent === '设置',
-    { message: 'dynamic mutations should translate' }
-  );
-  let mutations = 0;
-  const observer = new w.MutationObserver(records => { mutations += records.length; });
-  observer.observe(w.document.body, { subtree: true, childList: true, characterData: true, attributes: true });
-  runtime(w, dictionary);
-  await delay();
-  assert.equal(mutations, 0);
-  observer.disconnect();
+  assert.ok(w.document.getElementById('ag-center-composer-style'));
 });
 
 test('does not run on external websites or unsupported protocols', async t => {
   for (const url of ['https://example.com/', 'http://example.com/', 'https://127.0.0.1.example.com/', 'http://127.0.0.1.example.com/', 'file:///C:/index.html']) {
-    const w = await page(t, '<button>Save</button>', url);
-    assert.equal(w.document.querySelector('button').textContent, 'Save');
+    const w = await page(t, '<header><button data-testid="titlebar-more-actions">More</button></header>', url);
+    assert.equal(w.__AG_LOCAL_ZH__, undefined);
+    assert.equal(w.document.getElementById('ag-center-composer-style'), null);
+    assert.equal(w.document.getElementById('ag-pulse-bar'), null);
   }
 });
 
@@ -105,39 +73,33 @@ test('runs on Antigravity 2.40.0+ loopback HTTP origin (http://127.0.0.1)', asyn
     }
     return { ok: true, json: async () => ({ generatorMetadata: [] }) };
   };
-  runtime(dom.window, dictionary, dashboard);
+  runtime(dom.window, dashboard);
   await delay();
-  assert.equal(dom.window.document.querySelector('button').textContent, '保存');
+  assert.equal(dom.window.document.querySelector('button').textContent, 'Save');
   const bar = await waitFor(
     () => {
       const el = dom.window.document.getElementById('ag-pulse-bar');
       return el && /5h额度 92%/.test(el.textContent) ? el : null;
     },
-    { message: 'inline pulse quota badge should render on http://127.0.0.1 origin' }
+    { message: 'top titlebar pulse quota badge should render on http://127.0.0.1 origin' }
   );
   assert.ok(bar);
   assert.equal(dom.window.document.getElementById('ag-titlebar-context-bar'), null);
 });
 
-test('dictionary is exact-only, with unique raw keys and no executable rules', () => {
+test('native menu dictionary is exact-only, slim, with unique raw keys and Chinese values', () => {
   const raw = require('node:fs').readFileSync(require.resolve('../dict/zh-CN.json'), 'utf8');
   const keys = [...raw.matchAll(/^  "([^"]+)":/gm)].map(match => match[1]);
   assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.length >= 35 && keys.length <= 60, 'dictionary should stay focused on native Electron menu labels');
   for (const [key, value] of Object.entries(dictionary)) {
     assert.equal(typeof value, 'string');
     assert.equal(key, key.trim());
     assert.match(value, /[\u4e00-\u9fff]/);
   }
-});
-
-test('translates extended controls and auxiliary navigation items', async t => {
-  const w = await page(t, '<a>Documentation</a><div role="switch">Allow</div><summary>Details</summary><div>Subagents</div><textarea placeholder="Describe the bug you encountered...">Custom code</textarea>');
-  assert.equal(w.document.querySelector('a').textContent, '文档');
-  assert.equal(w.document.querySelector('[role="switch"]').textContent, '允许');
-  assert.equal(w.document.querySelector('summary').textContent, '详情');
-  assert.equal(w.document.querySelector('div:not([role])').textContent, '子智能体');
-  assert.equal(w.document.querySelector('textarea').placeholder, '描述你遇到的问题…');
-  assert.equal(w.document.querySelector('textarea').value, 'Custom code');
+  for (const required of ['File', 'Edit', 'View', 'Window', 'Help', 'Connect to WSL', 'Reopen Locally']) {
+    assert.ok(Object.hasOwn(dictionary, required), `missing native menu label: ${required}`);
+  }
 });
 
 test('mounts top titlebar pulse bar beside more-actions and renders token breakdown and cache ratio', async t => {
@@ -826,11 +788,6 @@ test('centers home composer, hides greeting and model upgrade banner, and does n
   assert.equal(doc.getElementById('ag-home-wallpaper-bar'), null);
   assert.equal(doc.getElementById('ag-home-wallpaper-menu'), null);
   assert.equal(doc.documentElement.getAttribute('data-ag-home-wallpaper'), null);
-
-  assert.equal(doc.querySelector('[role="tooltip"]').textContent, '选择环境 (Ctrl+.)');
-  const topButtons = [...doc.querySelectorAll('.surface-composer > .relative button')].map(b => b.textContent);
-  assert.equal(topButtons[0], '本机电脑');
-  assert.equal(topButtons[2], '本地检出');
 });
 
 test('omits redundant context percent in inline pulse bar when native 2.38.0 context-usage-indicator is active', async t => {

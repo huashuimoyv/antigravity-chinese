@@ -449,8 +449,8 @@ function installPulseDashboard(window, document, readCsrfTokenFn, options = {}) 
     if (remMs <= 0) {
       return { status: 'resetting', label: '即将重置', color: '#34d399', projectedEndPct: Math.round(clamped * 100), etaMs: null };
     }
-    const windowMs = windowKind === 'weekly' ? 7 * 24 * 3600000 : 5 * 3600000;
-    const minWarmupMs = windowKind === 'weekly' ? 60 * 60000 : 5 * 60000;
+    const windowMs = windowKind === 'weekly' ? 7 * 24 * 3600000 : (windowKind === 'daily' ? 24 * 3600000 : 5 * 3600000);
+    const minWarmupMs = windowKind === 'weekly' ? 60 * 60000 : (windowKind === 'daily' ? 15 * 60000 : 5 * 60000);
     const elapsedMs = Math.max(0, windowMs - remMs);
     const usedFrac = 1 - clamped;
     if (usedFrac < 0.02 || elapsedMs < minWarmupMs) {
@@ -939,27 +939,32 @@ function installPulseDashboard(window, document, readCsrfTokenFn, options = {}) 
 
   const parseQuotaGroups = groups => {
     if (!Array.isArray(groups)) return null;
-    const res = { gemini5h: null, geminiWeekly: null, claude5h: null, claudeWeekly: null, argonWeekly: null };
+    const res = { gemini5h: null, geminiDaily: null, geminiWeekly: null, claude5h: null, claudeDaily: null, claudeWeekly: null, argonWeekly: null };
     const nowMs = Date.now();
     for (const g of groups) {
       const dName = (g.displayName || '').toLowerCase();
       for (const b of (g.buckets || [])) {
         const bId = (b.bucketId || '').toLowerCase();
+        const bName = (b.displayName || '').toLowerCase();
         const rawFrac = Number(b.remainingFraction);
         const frac = Number.isFinite(rawFrac) ? Math.max(0, Math.min(1, rawFrac)) : 0;
         const pct = Math.round(frac * 100);
         const is5h = b.window === '5h' || bId.includes('5h');
+        const isDaily = !is5h && (b.window === 'daily' || bId.includes('daily') || bName.includes('daily'));
+        const windowKind = is5h ? '5h' : (isDaily ? 'daily' : 'weekly');
         const resetMs = b.resetTime ? Date.parse(b.resetTime) : NaN;
         const countdown = Number.isFinite(resetMs) ? (resetMs <= nowMs ? '即将重置' : formatDurationMs(resetMs - nowMs)) : '';
-        const pace = computeQuotaPace(frac, b.resetTime, is5h ? '5h' : 'weekly', nowMs);
+        const pace = computeQuotaPace(frac, b.resetTime, windowKind, nowMs);
         const item = { name: b.displayName, pct, countdown, rawFraction: frac, resetTime: b.resetTime || '', pace };
         if (dName.includes('argon') || (dName.includes('gemini 4') && !dName.includes('hydrogen') && !dName.includes('carbon') && !dName.includes('neon') && !dName.includes('helium')) || bId.includes('argon')) {
           res.argonWeekly = item;
         } else if (dName.includes('claude') || dName.includes('gpt') || bId.includes('3p')) {
           if (is5h) res.claude5h = item;
+          else if (isDaily) res.claudeDaily = item;
           else res.claudeWeekly = item;
         } else if (dName.includes('gemini')) {
           if (is5h) res.gemini5h = item;
+          else if (isDaily) res.geminiDaily = item;
           else res.geminiWeekly = item;
         }
       }
@@ -1009,11 +1014,11 @@ function installPulseDashboard(window, document, readCsrfTokenFn, options = {}) 
       target = quota.argonWeekly || quota.geminiWeekly;
       prefix = 'G4周额';
     } else if (cat === 'claude') {
-      target = quota.claude5h || quota.claudeWeekly;
-      prefix = quota.claude5h ? '5h额度' : '周额度';
+      target = quota.claude5h || quota.claudeDaily || quota.claudeWeekly;
+      prefix = quota.claude5h ? '5h额度' : (quota.claudeDaily ? '日额度' : '周额度');
     } else {
-      target = quota.gemini5h || quota.geminiWeekly;
-      prefix = quota.gemini5h ? '5h额度' : '周额度';
+      target = quota.gemini5h || quota.geminiDaily || quota.geminiWeekly;
+      prefix = quota.gemini5h ? '5h额度' : (quota.geminiDaily ? '日额度' : '周额度');
     }
     if (!target) return null;
     const color = target.pct >= 50 ? '#34d399' : (target.pct >= 20 ? '#fbbf24' : '#f43f5e');
@@ -1197,8 +1202,10 @@ function installPulseDashboard(window, document, readCsrfTokenFn, options = {}) 
           </div>
           ${renderQuotaRow('Gemini 4 Argon (周额度)', '#c084fc', quota.argonWeekly)}
           ${renderQuotaRow('Gemini 系列 (5小时)', '#38bdf8', quota.gemini5h)}
+          ${renderQuotaRow('Gemini 系列 (日额度)', '#38bdf8', quota.geminiDaily)}
           ${renderQuotaRow('Gemini 系列 (周额度)', '#60a5fa', quota.geminiWeekly)}
           ${renderQuotaRow('Claude & GPT (5小时)', '#fb923c', quota.claude5h)}
+          ${renderQuotaRow('Claude & GPT (日额度)', '#fb923c', quota.claudeDaily)}
           ${renderQuotaRow('Claude & GPT (周额度)', '#f59e0b', quota.claudeWeekly)}
         </div>
       ` : ''}

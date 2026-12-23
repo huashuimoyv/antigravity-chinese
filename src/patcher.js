@@ -41,7 +41,8 @@ const SUPPORTED = {
   '2.39.0': '6edfb708539bc6fcf06ac5547b4639fde69a34cd4685bb84e1ff754b7e307774',
   '2.40.0': '9ebaff9404e0fb0f701f168997636849d473692326c1ba31e893a661e8566c77',
   '2.41.3': '9ebaff9404e0fb0f701f168997636849d473692326c1ba31e893a661e8566c77',
-  '2.42.0': 'dd9d29caf3b5d9c31bb5bb31101cf0909a71681519069862f82c0ae963d71cd8'
+  '2.42.0': 'dd9d29caf3b5d9c31bb5bb31101cf0909a71681519069862f82c0ae963d71cd8',
+  '2.43.0': 'edeae07dc42cabebfa3490673bf15c91ae2dfc2d77700895847b03595dda02de'
 };
 const VERIFIED_PRELOAD_HASHES = new Set(Object.values(SUPPORTED));
 
@@ -98,7 +99,7 @@ function build(buffer) {
     }
   }
   const before = asar.read(asar.parse(buffer), PRELOAD);
-  const addition = `\n;/* ${MARKER} */\ntry { (${runtime.toString()})(window, ${JSON.stringify(dictionary)}, ${dashboard.toString()}); } catch (error) { console.error('[local-zh]', error); }\n`;
+  const addition = `\n;/* ${MARKER} */\ntry { (${runtime.toString()})(window, ${dashboard.toString()}); } catch (error) { console.error('[local-zh]', error); }\n`;
   const after = Buffer.concat([before, Buffer.from(addition)]);
   new Script(after.toString('utf8'), { filename: PRELOAD });
   let output = asar.replace(buffer, PRELOAD, after);
@@ -110,7 +111,8 @@ function build(buffer) {
     '5f09ce9cec448c6ffeb30d2c58daf2d671a09ee03c7ebdaf784f1b61754225e8',
     '34ce3fabe919e74eae9034fa1ee32c3202f3c40b2f5ffa642bee23a0958a5820',
     'a6cde959efd16f0c99bdcb66d2228445bb7b2f00d0cb5a51aa1df6a8d933db13',
-    '724dc8d6363560785a779a32d1347422fb141b1c06f9af9ed7cbe5e97370af4d'
+    '724dc8d6363560785a779a32d1347422fb141b1c06f9af9ed7cbe5e97370af4d',
+    'f3fd85a0a37228287e5e73d353b6b1c70762b86a6bcefac170c03e0a290144b9'
   ]);
   const isKnownMenu = knownMenuHashes.has(asar.sha256(menu));
   const isAdaptiveMenu = menuSource.includes('setupApplicationMenu') || (menuSource.includes('Menu') && menuSource.includes('exports'));

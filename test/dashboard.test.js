@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const dashboard = require('../src/dashboard');
 const runtime = require('../src/runtime');
-const dictionary = require('../dict/zh-CN.json');
 
 const helpers = dashboard(null, null, null, { exportHelpersOnly: true });
 const delay = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
@@ -172,6 +171,11 @@ test('computes quota pace forecast across calm, safe, tight, fast, and depleted 
   const fast = helpers.computeQuotaPace(0.20, new Date(now + 4 * 3600000).toISOString(), '5h', now);
   assert.equal(fast.status, 'fast');
   assert.match(fast.label, /偏快 · 约 15m 后耗尽/);
+
+  // Daily window (2.43.0+): 12h elapsed out of 24h, 80% remaining => safe
+  const dailySafe = helpers.computeQuotaPace(0.80, new Date(now + 12 * 3600000).toISOString(), 'daily', now);
+  assert.equal(dailySafe.status, 'safe');
+  assert.match(dailySafe.label, /稳撑到重置/);
 });
 
 test('aggregates multi-conversation usage history by UTC+8 day and model with range filtering', () => {
@@ -337,7 +341,7 @@ test('renders interactive top titlebar pulse bar, downward tabbed popover cards,
     return { ok: true, json: async () => ({}) };
   };
 
-  runtime(dom.window, dictionary, dashboard);
+  runtime(dom.window, dashboard);
   const doc = dom.window.document;
 
   const bar = await waitFor(

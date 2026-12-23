@@ -1,8 +1,8 @@
 {
   "name": "antigravity-chinese",
-  "version": "1.0.20",
+  "version": "1.1.0",
   "private": true,
-  "description": "可审阅、离线运行、可恢复的 Antigravity Windows 本地中文补丁",
+  "description": "轻量、纯离线、可逐字节恢复的 Antigravity Windows 桌面增强套件",
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"

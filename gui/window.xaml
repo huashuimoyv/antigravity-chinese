@@ -32,7 +32,7 @@
       <Grid>
         <StackPanel>
           <TextBlock Text="ANTIGRAVITY  /  ENHANCED LOCAL" FontSize="11" Foreground="#C3D0FF"/>
-          <TextBlock Text="汉化 · 上下文监控 · 波浪栏 · 代理设置" FontSize="25" FontWeight="SemiBold" Foreground="White" Margin="0,8,0,0"/>
+          <TextBlock Text="顶栏脉搏大盘 · 界面精简 · 原生菜单汉化 · 代理设置" FontSize="25" FontWeight="SemiBold" Foreground="White" Margin="0,8,0,0"/>
         </StackPanel>
         <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="14" Background="#4D6BFE" Padding="12,6">
           <TextBlock Text="一键启动 · 升级自适应" Foreground="#F0F4FF" FontSize="12"/>
@@ -84,7 +84,7 @@
               <TextBox x:Name="ProxyUrlBox" Text="http://127.0.0.1:7890" Width="260" Height="36" ToolTip="默认 Clash/v2ray 本地代理端口 7890"/>
             </StackPanel>
           </Grid>
-          <TextBlock Text="已整合特性：界面全量汉化 · 实时上下文监控 (Token/缓存) · 侧边波浪历史游标 · 窗口尺寸记忆 (1332×784) · 网络代理注入" Foreground="#667984" FontSize="12" Margin="0,10,0,0"/>
+          <TextBlock Text="已整合特性：顶栏实时 TPS/费用/额度大盘 · 原生菜单与标题中文守护 · 首页清爽精简 · 窗口尺寸记忆 · 代理与图标注入" Foreground="#667984" FontSize="12" Margin="0,10,0,0"/>
         </StackPanel>
       </Border>
       <StackPanel Grid.Row="3" Margin="0,14,0,14">
