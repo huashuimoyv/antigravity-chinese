@@ -350,9 +350,9 @@ function buildReleaseNotes({
     '> **平台兼容性特别说明（仅支持 Windows，不兼容 macOS / Linux）**  ',
     '> 本套件深度依赖 Windows 启动架构与 Win32 底层接口，**目前仅支持 Windows 10 / 11，完全不兼容 macOS / Linux 系统**。',
     '',
-    `### Antigravity 本地汉化与增强套件 v${version}`,
+    `### Antigravity 本地增强套件 v${version}`,
     `- **认证客户端范围**：Antigravity \`${minSupported} ~ ${maxSupported}+\`（微版本自适应兼容）`,
-    `- **内置精确词库**：\`${dictCount}\` 条（严格保护 Monaco 编辑器、终端与会话正文）`,
+    `- **原生菜单汉化词条**：\`${dictCount}\` 条（网页界面已交由 \`2.43.0+\` 官方内置中文接管；\`2.42.0\` 及以下旧版如需完整网页端汉化，请下载归档版 [v1.0.20](https://github.com/huashuimoyv/antigravity-chinese/releases/tag/v1.0.20)）`,
     `- **下载资产**：\`${zipName}\``,
     `- **SHA-256**：\`${sha256}\``,
     ''
